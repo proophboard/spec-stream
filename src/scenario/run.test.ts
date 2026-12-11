@@ -132,3 +132,29 @@ describe("runScenarioFromDisk — playheadIndex", () => {
     expect(out1.events.length).toBe(out2.events.length);
   });
 });
+
+describe("runScenarioFromDisk — fold trace", () => {
+  it("returns the trace of the fold", async () => {
+    const output = await runScenarioFromDisk(makeChapter(), makeScenario({
+      interactions: [{ uiElementId: "el-ui", storage: { title: "Buy Milk" } }],
+    }));
+
+    expect(output.trace).toBeDefined();
+    const commands = output.trace!.steps.flatMap((s) => s.commands);
+    expect(commands.map((c) => c.name)).toEqual(["Add Todo"]);
+    expect(commands[0]).toMatchObject({ payload: { title: "Buy Milk" }, payloadSource: "interaction", outcome: "events" });
+  });
+
+  it("marks a command without recorded input as default-empty", async () => {
+    const output = await runScenarioFromDisk(makeChapter(), makeScenario());
+
+    const commands = output.trace!.steps.flatMap((s) => s.commands);
+    expect(commands[0]).toMatchObject({ payload: {}, payloadSource: "default-empty" });
+  });
+
+  it("is JSON serializable", async () => {
+    const output = await runScenarioFromDisk(makeChapter(), makeScenario());
+
+    expect(JSON.parse(JSON.stringify(output.trace))).toEqual(output.trace);
+  });
+});

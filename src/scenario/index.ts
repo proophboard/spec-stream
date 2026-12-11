@@ -70,7 +70,10 @@ export async function runScenarioCommand(
   // Suppress the fold's [PlayWorker] console.log output unless --verbose.
   // The runtime logs are intentionally permanent in the browser; in the CLI they
   // are noise unless the user explicitly wants to see them.
-  if (!opts.verbose) {
+  if (opts.json && opts.verbose) {
+    // stdout must stay valid JSON: send the fold's debug log to stderr instead
+    console.log = (...args: unknown[]) => console.error(...args);
+  } else if (!opts.verbose) {
     // eslint-disable-next-line @typescript-eslint/no-empty-function
     console.log = () => {};
   }
@@ -133,22 +136,46 @@ async function cmdTypecheck(opts: CliOptions, modelRoot: string): Promise<void> 
 // ─────────────────────────────────────────────────────────────────────────────
 
 async function cmdRun(opts: CliOptions, modelRoot: string): Promise<void> {
-  if (!opts.chapterRef) {
-    process.stderr.write(`spec-stream scenario run: --chapter is required\n`);
+  if (!opts.all && !opts.scenarioRef) {
+    process.stderr.write(`spec-stream scenario run: provide --scenario <id|name> or --all\n`);
     process.exit(1);
   }
-  if (!opts.scenarioRef) {
-    process.stderr.write(`spec-stream scenario run: --scenario is required\n`);
+  if (!opts.all && !opts.chapterRef) {
+    process.stderr.write(`spec-stream scenario run: --chapter is required when not using --all\n`);
     process.exit(1);
   }
 
-  const chapterDir = await resolveChapterDir(modelRoot, opts.chapterRef);
-  const chapter = await loadChapterFromDisk(chapterDir);
-  const scenarioDir = await resolveScenarioDir(chapterDir, opts.scenarioRef);
-  const scenario = await loadScenarioFromDisk(scenarioDir);
+  const outputs: Array<{ chapter: Chapter; output: ScenarioRunOutput }> = [];
 
-  const output = await runScenarioFromDisk(chapter, scenario, opts.playhead);
-  printRunOutput(output);
+  if (opts.all) {
+    for (const chapter of await resolveChapters(opts, modelRoot)) {
+      const chapterDir = await resolveChapterDir(modelRoot, chapter.id);
+      const dirs = await listScenarioDirs(chapterDir);
+      for (const dir of dirs) {
+        const scenario = await loadScenarioFromDisk(dir);
+        outputs.push({ chapter, output: await runScenarioFromDisk(chapter, scenario, opts.playhead) });
+      }
+    }
+  } else {
+    const chapterDir = await resolveChapterDir(modelRoot, opts.chapterRef!);
+    const chapter = await loadChapterFromDisk(chapterDir);
+    const scenarioDir = await resolveScenarioDir(chapterDir, opts.scenarioRef!);
+    const scenario = await loadScenarioFromDisk(scenarioDir);
+    outputs.push({ chapter, output: await runScenarioFromDisk(chapter, scenario, opts.playhead) });
+  }
+
+  if (opts.json) {
+    // One scenario: the run output. --all: an array of run outputs. Each carries its chapter.
+    const items = outputs.map(({ chapter, output }) => ({
+      chapterId: chapter.id,
+      chapterName: chapter.name,
+      ...output,
+    }));
+    process.stdout.write(JSON.stringify(opts.all ? items : items[0], null, 2) + "\n");
+    return;
+  }
+
+  for (const { output } of outputs) printRunOutput(output);
 }
 
 function printRunOutput(output: ScenarioRunOutput): void {

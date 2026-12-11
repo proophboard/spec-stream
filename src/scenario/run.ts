@@ -14,6 +14,7 @@ import type {
   RuntimeReadView,
   RuntimeError,
   PendingCommand,
+  FoldTrace,
 } from "@proophboard/exploration-runtime";
 import {
   foldChapter,
@@ -42,6 +43,8 @@ export interface ScenarioRunOutput {
   pendingCommands: PendingCommand[];
   /** ISO clock value used for the fold (undefined when scenario has no clock). */
   clockISO: string | undefined;
+  /** Structured trace of the fold: steps, dispatched commands, where each payload came from. */
+  trace: FoldTrace | undefined;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -120,5 +123,6 @@ export async function runScenarioFromDisk(
     errors: allErrors,
     pendingCommands: result.pendingCommands ?? [],
     clockISO: result.clockISO,
+    trace: result.trace,
   };
 }

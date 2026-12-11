@@ -35,6 +35,8 @@ export interface CliOptions {
   all?: boolean;
   /** --playhead <n>: stop the fold at this step index (scenario run only). */
   playhead?: number;
+  /** --json: print machine-readable JSON to stdout instead of text (scenario run only). */
+  json?: boolean;
   /** --omit-checks: skip pre-sync validation/typecheck/scenario-test checks (sync-back only). */
   omitChecks: boolean;
   /** --rebuild: force a full rebuild of the local model (run/sync-back only). */
@@ -172,6 +174,9 @@ export function parseArgs(argv: string[]): CliOptions {
       case "--all":
         opts.all = true;
         break;
+      case "--json":
+        opts.json = true;
+        break;
       case "-d":
       case "--detach":
         opts.detach = true;
@@ -233,7 +238,7 @@ Usage:
 
 Scenario subcommands (require localSync to be enabled):
   spec-stream scenario typecheck [--chapter <id|path>] [--scenario <id|name>]
-  spec-stream scenario run       --chapter <id|path>  --scenario <id|name>  [--playhead <n>]
+  spec-stream scenario run       [--chapter <id|path>] (--scenario <id|name> | --all)  [--playhead <n>] [--json]
   spec-stream scenario test      [--chapter <id|path>] (--scenario <id|name> | --all)
 
 Model subcommands (require localSync to be enabled):
@@ -254,6 +259,7 @@ Options:
       --scenario <id|name>   Scenario UUID or name (scenario commands)
       --all                  Run/test all scenarios. If --chapter is provided, only scenarios from that chapter; otherwise all scenarios from all chapters
       --playhead <n>         Stop fold at step n (scenario run only)
+      --json                 Print JSON instead of text, incl. the fold trace (scenario run only)
       --omit-checks          Skip pre-sync validation/typecheck/scenario-test checks (sync-back only)
       --rebuild              Force a full rebuild of the local model (run only)
   -v, --verbose              Debug logging

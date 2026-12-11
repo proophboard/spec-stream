@@ -84,4 +84,16 @@ describe("parseArgs", () => {
     expect(o.configPath).toBe("x.json");
     expect(o.dryRun).toBe(true);
   });
+
+  it("parses scenario run --all --json", () => {
+    const o = parseArgs(["scenario", "run", "--all", "--json"]);
+    expect(o.error).toBeUndefined();
+    expect(o.scenarioSubcommand).toBe("run");
+    expect(o.all).toBe(true);
+    expect(o.json).toBe(true);
+  });
+
+  it("--json is off by default", () => {
+    expect(parseArgs(["scenario", "run", "--all"]).json).toBeUndefined();
+  });
 });
